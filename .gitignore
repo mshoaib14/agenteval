@@ -1,0 +1,35 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.deepeval/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+frontend/public/monaco/
+
+# Test output
+test-results/
+playwright-report/
+agenteval-report/
+
+# Editors
+.DS_Store
+.idea/
+.vscode/

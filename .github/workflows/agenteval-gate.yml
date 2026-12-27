@@ -1,0 +1,33 @@
+# AgentEval's own gate, and an example to copy. It runs once you set, under Settings > Secrets and variables:
+#   variables  AGENTEVAL_URL, AGENTEVAL_PROFILE
+#   secret     AGENTEVAL_API_KEY (an API key with the read and evaluate permissions)
+# In another repository, replace the two steps with:
+#   uses: mshoaib14/agenteval/integrations/github-action@main
+name: AgentEval gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    # Secrets are not available to pull requests from forks.
+    if: vars.AGENTEVAL_URL != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./integrations/github-action
+        with:
+          url: ${{ vars.AGENTEVAL_URL }}
+          api-key: ${{ secrets.AGENTEVAL_API_KEY }}
+          profile: ${{ vars.AGENTEVAL_PROFILE }}
+          report-dir: agenteval-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agenteval-report
+          path: agenteval-report
+          if-no-files-found: ignore

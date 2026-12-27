@@ -1,0 +1,52 @@
+name: AgentEval gate
+description: Run an AgentEval profile and fail the job when its release gates fail.
+inputs:
+  url:
+    description: Base URL of your AgentEval
+    required: true
+  api-key:
+    description: API key with the read and evaluate scopes. Pass it from a secret.
+    required: true
+  profile:
+    description: Name or id of the evaluation profile
+    required: true
+  model:
+    description: Model to use instead of the profile's
+    default: ""
+  project-version-id:
+    description: Project version to evaluate instead of the profile's
+    default: ""
+  timeout-seconds:
+    description: How long to wait for the result
+    default: "1800"
+  report-dir:
+    description: Directory for report.json and junit.xml
+    default: ""
+outputs:
+  run-id:
+    description: Id of the evaluation run
+    value: ${{ steps.gate.outputs.run-id }}
+  run-url:
+    description: Link to the run in AgentEval
+    value: ${{ steps.gate.outputs.run-url }}
+  passed:
+    description: "true when the release gates passed"
+    value: ${{ steps.gate.outputs.passed }}
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      # Values reach the script through the environment, never by being pasted into a command.
+      env:
+        AGENTEVAL_URL: ${{ inputs.url }}
+        AGENTEVAL_API_KEY: ${{ inputs.api-key }}
+        AGENTEVAL_PROFILE: ${{ inputs.profile }}
+        AGENTEVAL_MODEL: ${{ inputs.model }}
+        AGENTEVAL_VERSION_ID: ${{ inputs.project-version-id }}
+        AGENTEVAL_TIMEOUT: ${{ inputs.timeout-seconds }}
+        AGENTEVAL_REPORT_DIR: ${{ inputs.report-dir }}
+        AGENTEVAL_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        AGENTEVAL_PULL_REQUEST: ${{ github.event.pull_request.number }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: python3 "$ACTION_PATH/agenteval_gate.py"

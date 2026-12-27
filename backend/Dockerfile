@@ -1,0 +1,23 @@
+# syntax=docker/dockerfile:1
+FROM python:3.12-slim AS build
+WORKDIR /srv
+RUN pip install --no-cache-dir uv==0.11.32
+# DeepEval and Ragas add about 400 MB. Build with FRAMEWORKS="" to leave them out.
+ARG FRAMEWORKS="--extra deepeval --extra ragas"
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project --compile-bytecode ${FRAMEWORKS}
+
+FROM python:3.12-slim
+ENV PATH=/srv/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /srv
+RUN useradd --uid 10001 --create-home agenteval
+COPY --from=build /srv/.venv .venv
+COPY alembic.ini ./
+COPY alembic alembic
+COPY scripts scripts
+COPY app app
+USER agenteval
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

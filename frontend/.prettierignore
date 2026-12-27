@@ -1,0 +1,7 @@
+.next
+public
+package-lock.json
+src/lib/api/schema.d.ts
+next-env.d.ts
+test-results
+playwright-report
